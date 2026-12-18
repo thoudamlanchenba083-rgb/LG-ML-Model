@@ -1,7 +1,7 @@
 # LG-ML-Model
 
 An interactive **Streamlit dashboard** for machine-learning predictions from two inputs: **Weight (g)** and **Size (cm)**.
-It supports four models (KNN, Logistic Regression and Linear Regression) for both classification and regression.
+It supports five models (KNN, Logistic Regression, Naive Bayes and Linear Regression) for both classification and regression.
 
 ## Screenshots
 
@@ -19,11 +19,12 @@ It supports four models (KNN, Logistic Regression and Linear Regression) for bot
 |---|---|---|
 | Classification | KNN Classifier | a label (e.g. Apple, Orange) |
 | Classification | Logistic Regression | a label, with a coefficients table |
+| Classification | Naive Bayes (Gaussian) | a label, with per-class means, spreads and priors |
 | Regression | KNN Regressor | a number (e.g. price), averaged from the k nearest neighbors |
 | Regression | Linear Regression | a number, with the fitted equation shown |
 
 - Two inputs: **Weight** and **Size**. The prediction updates instantly.
-- Sidebar controls: model, `k`, neighbor weighting, distance metric, logistic `C`, test split.
+- Sidebar controls: model, `k`, neighbor weighting, distance metric, logistic `C`, Naive Bayes variance smoothing, test split.
 - Classifiers show colored **decision regions**, class probabilities and test accuracy.
 - Regressors show **R², MAE, RMSE** and an actual-vs-predicted chart.
 - Tabs: **Neighbors / Coefficients**, **Test results**, **Compare models**, **Dataset**.

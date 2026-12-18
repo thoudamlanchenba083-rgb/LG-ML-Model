@@ -1,5 +1,5 @@
 """
-ML Dashboard (Streamlit): KNN, Logistic & Linear Regression
+ML Dashboard (Streamlit): KNN, Logistic, Naive Bayes & Linear Regression
 -----------------------------------------------------------
 Run with:
     pip install streamlit scikit-learn pandas numpy matplotlib
@@ -8,7 +8,7 @@ Run with:
 Inputs collected from the user: Weight (g) and Size (cm).
 
 Models
-    Classification : KNN Classifier, Logistic Regression  -> predicts 'label'
+    Classification : KNN Classifier, Logistic Regression, Naive Bayes -> predicts 'label'
     Regression     : KNN Regressor,  Linear Regression    -> predicts a number (e.g. 'price')
 
 CSV format (optional upload): weight, size, label (for classification)
@@ -22,15 +22,16 @@ import streamlit as st
 from sklearn.model_selection import train_test_split
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.naive_bayes import GaussianNB
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
     accuracy_score, confusion_matrix,
     r2_score, mean_absolute_error, mean_squared_error,
 )
 
-st.set_page_config(page_title="ML Dashboard", page_icon="", layout="wide")
+st.set_page_config(page_title="ML Dashboard", page_icon="🤖", layout="wide")
 
-CLF_MODELS = ["KNN Classifier", "Logistic Regression"]
+CLF_MODELS = ["KNN Classifier", "Logistic Regression", "Naive Bayes"]
 REG_MODELS = ["KNN Regressor", "Linear Regression"]
 
 
@@ -58,7 +59,7 @@ def make_demo_data(n_per_class: int = 100, seed: int = 42) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------- sidebar
-st.sidebar.header(" Model settings")
+st.sidebar.header("⚙️ Model settings")
 uploaded = st.sidebar.file_uploader(
     "Optional: upload CSV (weight, size + label and/or a numeric target)", type="csv"
 )
@@ -97,7 +98,7 @@ else:
 df = df.dropna(subset=[target_col]).reset_index(drop=True)
 
 # hyper-parameters (defaults are used by the 'compare' tab)
-k, weights_opt, metric, C = 5, "uniform", "euclidean", 1.0
+k, weights_opt, metric, C, var_smooth = 5, "uniform", "euclidean", 1.0, 1e-9
 if "KNN" in model_name:
     k = st.sidebar.slider("Number of neighbors (k)", 1, 25, 5)
     weights_opt = st.sidebar.radio("Neighbor weighting", ["uniform", "distance"])
@@ -105,6 +106,11 @@ if "KNN" in model_name:
 if model_name == "Logistic Regression":
     C = st.sidebar.select_slider(
         "C (inverse regularization strength)", options=[0.01, 0.1, 1.0, 10.0, 100.0], value=1.0
+    )
+if model_name == "Naive Bayes":
+    var_smooth = st.sidebar.select_slider(
+        "Variance smoothing", options=[1e-9, 1e-7, 1e-5, 1e-3, 1e-1], value=1e-9,
+        format_func=lambda v: f"{v:g}",
     )
 test_size = st.sidebar.slider("Test split", 0.1, 0.5, 0.2, 0.05)
 
@@ -138,6 +144,8 @@ def build_model(name: str):
         return KNeighborsRegressor(n_neighbors=k, weights=weights_opt, metric=metric)
     if name == "Logistic Regression":
         return LogisticRegression(C=C, max_iter=1000)
+    if name == "Naive Bayes":
+        return GaussianNB(var_smoothing=var_smooth)
     return LinearRegression()
 
 
@@ -158,13 +166,13 @@ else:
     rmse = float(np.sqrt(mean_squared_error(y_test, y_pred)))
 
 # ------------------------------------------------------------------ main
-st.title(" ML Dashboard")
+st.title("🤖 ML Dashboard")
 st.caption(f"**{model_name}** — enter a weight and a size to get a prediction.")
 
 left, right = st.columns([1, 2])
 
 with left:
-    st.subheader(" Input")
+    st.subheader("📥 Input")
     weight = st.number_input(
         "Weight (g)", min_value=0.0, max_value=float(max(10000.0, df["weight"].max() * 2)),
         value=float(df["weight"].median()), step=1.0,
@@ -200,7 +208,7 @@ with left:
 with right:
     fig, ax = plt.subplots(figsize=(8, 5))
     if is_clf:
-        st.subheader(" Decision regions")
+        st.subheader("📊 Decision regions")
         classes = list(model.classes_)
         cmap = plt.get_cmap("tab10")
         colors = [cmap(i % 10) for i in range(len(classes))]
@@ -233,7 +241,7 @@ with right:
         ax.legend(fontsize=8)
         ax.grid(alpha=0.3)
     else:
-        st.subheader(" Actual vs predicted (test set)")
+        st.subheader("📊 Actual vs predicted (test set)")
         ax.scatter(y_test, y_pred, alpha=0.7)
         lo, hi = float(min(y_test.min(), y_pred.min())), float(max(y_test.max(), y_pred.max()))
         ax.plot([lo, hi], [lo, hi], "k--", label="Perfect prediction")
@@ -262,6 +270,18 @@ with tab1:
         st.write("Coefficients per class (on standardized features):")
         st.dataframe(pd.DataFrame(model.coef_, index=model.classes_, columns=["weight", "size"]).round(4))
         st.caption("Positive coefficient: a higher value of that feature pushes toward that class.")
+    elif model_name == "Naive Bayes":
+        mean, scale = scaler.mean_, scaler.scale_
+        mu = model.theta_ * scale + mean          # back to original units
+        sd = np.sqrt(model.var_) * scale
+        st.write("What Naive Bayes learned for each class (original units):")
+        st.dataframe(pd.DataFrame({
+            "prior": model.class_prior_.round(3),
+            "weight mean": mu[:, 0].round(2), "weight std": sd[:, 0].round(2),
+            "size mean": mu[:, 1].round(2), "size std": sd[:, 1].round(2),
+        }, index=model.classes_))
+        st.caption("Gaussian Naive Bayes assumes weight and size are independent and "
+                   "normally distributed within each class, then picks the class with the highest posterior probability.")
     else:
         coef_s, mean, scale = model.coef_, scaler.mean_, scaler.scale_
         coef = coef_s / scale
