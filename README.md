@@ -30,11 +30,30 @@ It supports five models (KNN, Logistic Regression, Naive Bayes and Linear Regres
 - Tabs: **Neighbors / Coefficients**, **Test results**, **Compare models**, **Dataset**.
 - Built-in demo dataset (fruit), or upload your own CSV.
 
+## Pages (one visualization per algorithm)
+
+Besides the main dashboard (home page), the sidebar lists four pages. Each one visualizes its model in a different way:
+
+| Page | Model | Visualization |
+|---|---|---|
+| **1 KNN** | KNN (classifier or regressor) | Zoomed neighborhood with the k-th-neighbor circle, the vote (or average), and a train/test curve for choosing k |
+| **2 Logistic Regression** | Logistic Regression | Probability heatmap with the 50% boundary, coefficient bars, and probability curves along each feature |
+| **3 Naive Bayes** | Gaussian Naive Bayes | Bell curves per class and feature, plus the step-by-step Bayes calculation table |
+| **4 Linear Regression** | Linear Regression | 3D fitted plane with the data, residual plot and residual histogram |
+
+Every page has the same two inputs (**Weight** and **Size**) in the sidebar and can use the demo data or your own CSV.
+
 ## Project structure
 
 ```
 LG-ML-Model/
-├── knn_dashboard.py    # the Streamlit app
+├── knn_dashboard.py    # main dashboard (home page, all models)
+├── common.py           # shared data/helpers for the pages
+├── pages/
+│   ├── 1_KNN.py
+│   ├── 2_Logistic_Regression.py
+│   ├── 3_Naive_Bayes.py
+│   └── 4_Linear_Regression.py
 ├── sample_data.csv     # example CSV you can upload in the app
 ├── requirements.txt    # Python dependencies
 ├── screenshots/        # images used in this README
